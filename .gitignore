@@ -1,0 +1,94 @@
+# Flutter/Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+
+# Maven
+.gradle
+
+# Xcode
+.pbxuser
+!default.pbxuser
+!project.pbxuser
+!project.xcworkspace
+!xcshareddata/
+xcuserdata/
+profile.xcprofile
+*.xcuserstate
+
+# Android
+local.properties
+
+# Symbian
+*.symbian
+
+# Windows
+flutter/generated/
+
+# Mock/Windows
+windows/flutter/ephemeral/
+
+# Linux
+linux/flutter/ephemeral/
+
+# macOS
+macos/Flutter/ephemeral/
+
+# Obfuscate
+obfuscate_output.json
+
+# Android signing
+*.jks
+*.keystore
+
+# Genymotion
+*.iml
+*.hprof
+
+# Orders
+*.apk
+*.ipa
+*.xtc
+*.debug
+*.jks
+*.keystore
+*.properties
+*.orig
+*.rej
+*.tmp
+temp/>
+
+# dhcp
+*.lease
+
+# Mac
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Unix
+*~
+*.swp
+
+# Log
+*.log
+
+# IO
+*.swp
+
+# IntelliJ
+.idea/
+*.iml
+
+# VSCode
+.vscode/
+
+# OS
+Thumbs.db
+ehthumbs.dat
+Desktop.ini
+$RECYCLE.BIN/
