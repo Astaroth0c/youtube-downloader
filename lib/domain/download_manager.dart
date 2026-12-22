@@ -1,0 +1,197 @@
+library;
+
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+
+import 'models.dart';
+import 'services.dart';
+import 'utils.dart';
+
+class DownloadManager extends ChangeNotifier {
+  final SourceResolver resolver;
+  final StreamDownloader downloader;
+  final MediaConverter converter;
+  final SaveService saver;
+  final DirectoryProvider directories;
+
+  final List<DownloadItem> _items = [];
+  final Set<String> _cancelled = {};
+  bool _running = false;
+
+  DownloadManager({
+    required this.resolver,
+    required this.downloader,
+    required this.converter,
+    required this.saver,
+    required this.directories,
+  });
+
+  List<DownloadItem> get items => List.unmodifiable(_items);
+
+  void addSource(ResolvedSource source, AppSettings settings) {
+    for (final video in source.videos) {
+      _items.add(DownloadItem(
+        id: '${DateTime.now().microsecondsSinceEpoch}_${video.id}_${_items.length}',
+        video: video,
+      ));
+    }
+    notifyListeners();
+    _processQueue(settings);
+  }
+
+  void cancel(String itemId) {
+    _cancelled.add(itemId);
+    for (final item in _items) {
+      if (item.id == itemId &&
+          (item.status == DownloadStatus.pending ||
+              item.status == DownloadStatus.resolving)) {
+        item.status = DownloadStatus.cancelled;
+      }
+    }
+    notifyListeners();
+  }
+
+  Future<void> _processQueue(AppSettings settings) async {
+    if (_running) return;
+    _running = true;
+    try {
+      while (true) {
+        DownloadItem? next;
+        for (final item in _items) {
+          if (item.status == DownloadStatus.pending &&
+              !_cancelled.contains(item.id)) {
+            next = item;
+            break;
+          }
+        }
+        if (next == null) break;
+        await _processItem(next, settings);
+      }
+    } finally {
+      _running = false;
+    }
+  }
+
+  Future<void> _processItem(DownloadItem item, AppSettings settings) async {
+    final format = DownloadUtils.effectiveFormat(settings);
+    Directory? workDir;
+    try {
+      item.status = DownloadStatus.resolving;
+      item.errorMessage = null;
+      notifyListeners();
+
+      if (_cancelled.contains(item.id)) {
+        item.status = DownloadStatus.cancelled;
+        notifyListeners();
+        return;
+      }
+
+      final selection = await resolver.selectStreams(
+        item.video.id,
+        audioOnly: settings.audioOnly,
+        maxHeight: settings.maxVideoHeight,
+      );
+
+      final temp = await directories.temporaryDirectory();
+      workDir = Directory('$temp/yd_${item.id}');
+      await workDir.create(recursive: true);
+
+      String? videoInput;
+      String? audioInput;
+      String? muxedInput;
+
+      item.status = DownloadStatus.downloading;
+      notifyListeners();
+
+      Future<void> downloadTo(
+        StreamChoice choice,
+        String name,
+        void Function(String) assign,
+      ) async {
+        final path = '${workDir!.path}/$name';
+        await downloader.download(
+          choice,
+          path,
+          onProgress: (p) {
+            item.progress = p;
+            notifyListeners();
+          },
+          isCancelled: () => _cancelled.contains(item.id),
+        );
+        assign(path);
+      }
+
+      if (selection.muxed case final muxed?) {
+        await downloadTo(muxed, 'muxed.${muxed.container}', (p) => muxedInput = p);
+      } else {
+        if (selection.video case final video?) {
+          await downloadTo(
+            video,
+            'video.${video.container}',
+            (p) => videoInput = p,
+          );
+        }
+        if (selection.audio case final audio?) {
+          await downloadTo(
+            audio,
+            'audio.${audio.container}',
+            (p) => audioInput = p,
+          );
+        }
+      }
+
+      if (_cancelled.contains(item.id)) {
+        item.status = DownloadStatus.cancelled;
+        notifyListeners();
+        return;
+      }
+
+      if (videoInput == null && audioInput == null && muxedInput == null) {
+        throw StateError('Nenhum stream disponível para este vídeo.');
+      }
+
+      item.status = DownloadStatus.converting;
+      item.progress = 0;
+      notifyListeners();
+
+      final outputPath = '${workDir.path}/output.${format.extension}';
+      await converter.convert(
+        videoInput: videoInput,
+        audioInput: audioInput,
+        muxedInput: muxedInput,
+        format: format,
+        outputPath: outputPath,
+      );
+
+      final fileName =
+          '${DownloadUtils.sanitizeFileName(item.video.title)}.${format.extension}';
+      final saved = await saver.save(
+        sourcePath: outputPath,
+        fileName: fileName,
+        isAudio: format.isAudio,
+      );
+
+      item.outputPath = saved;
+      item.progress = 1;
+      item.status = DownloadStatus.completed;
+      notifyListeners();
+    } catch (error) {
+      if (_cancelled.contains(item.id)) {
+        item.status = DownloadStatus.cancelled;
+      } else {
+        item.status = DownloadStatus.failed;
+        item.errorMessage = error.toString();
+      }
+      notifyListeners();
+    } finally {
+      if (workDir != null) {
+        try {
+          await workDir.delete(recursive: true);
+        } catch (_) {
+          // Melhor esforço na limpeza do diretório temporário.
+        }
+      }
+    }
+  }
+}
