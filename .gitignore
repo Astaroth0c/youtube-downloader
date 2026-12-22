@@ -1,3 +1,8 @@
+# FFmpeg binaries (baixados por tool/fetch_ffmpeg.sh)
+assets/ffmpeg/linux/
+assets/ffmpeg/windows/
+assets/ffmpeg/android/
+
 # Flutter/Dart
 .dart_tool/
 .flutter-plugins
