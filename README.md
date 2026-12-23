@@ -44,9 +44,13 @@ Base de código única em **Flutter/Dart**.
 ```bash
 flutter pub get
 bash tool/fetch_ffmpeg.sh     # baixa FFmpeg para desktop (linux/windows)
-bash tool/fetch_deno.sh       # baixa Deno para desktop (linux/windows)
+bash tool/fetch_deno.sh       # opcional: Deno local para desenvolvimento offline
 flutter run                   # desktop ou Android conectado
 ```
+
+No desktop, o **Deno é baixado sob demanda** pelo app no primeiro uso
+(zip oficial, cacheado no diretório temporário), para decifrar os
+challenges JS do YouTube sem aumentar o instalador.
 
 No desktop, o FFmpeg é usado de `assets/ffmpeg/<plataforma>/` em
 desenvolvimento e é copiado **ao lado do executável** nos pacotes de
@@ -72,10 +76,10 @@ Push de uma tag `v*` publica os artefatos em uma release do GitHub.
 
 ## Limitações conhecidas
 
-- No **desktop**, o Deno é baixado por `tool/fetch_deno.sh` e copiado para
-  ao lado do executável nos pacotes de release; sem ele, alguns vídeos podem
-  falhar ao decifrar streams. No **Android** não há Deno, então a extração
-  pode ser limitada em alguns vídeos.
+- No **desktop**, o Deno é baixado automaticamente sob demanda (requer
+  internet no primeiro uso); sem ele, alguns vídeos podem falhar ao
+  decifrar streams. No **Android** não há Deno, então a extração pode ser
+  limitada em alguns vídeos.
 - Downloads ocorrem apenas com o app em primeiro plano.
 - Legendas em WebM são salvas como `.vtt` lateral (WebM não suporta stream
   de legendas); em MP4/MKV elas são embutidas no vídeo.

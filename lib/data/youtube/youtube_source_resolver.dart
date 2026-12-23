@@ -1,10 +1,9 @@
 library;
 
-import 'dart:io';
-
 import 'package:youtube_explode_dart/solvers.dart';
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 
+import '../deno/deno_bootstrapper.dart';
 import '../../domain/models.dart';
 import '../../domain/services.dart';
 import '../../domain/url_router.dart';
@@ -16,7 +15,7 @@ class YoutubeSourceResolver implements SourceResolver {
 
   /// Cria o resolver com solver de desafios JS (Deno) quando disponível.
   static Future<YoutubeSourceResolver> create() async {
-    final denoExe = await _findDeno();
+    final denoExe = await DenoBootstrapper.ensureDeno();
     if (denoExe != null) {
       try {
         final solver = await DenoEJSSolver.init(denoExe: denoExe);
@@ -26,24 +25,6 @@ class YoutubeSourceResolver implements SourceResolver {
       }
     }
     return YoutubeSourceResolver();
-  }
-
-  static Future<String?> _findDeno() async {
-    final fileName = Platform.isWindows ? 'deno.exe' : 'deno';
-
-    final besideExecutable = File(
-        '${File(Platform.resolvedExecutable).parent.path}/$fileName');
-    if (await besideExecutable.exists()) return besideExecutable.path;
-
-    final platformDir = Platform.isWindows ? 'windows' : 'linux';
-    final devPath = File('assets/deno/$platformDir/$fileName');
-    if (await devPath.exists()) return devPath.path;
-
-    try {
-      final result = await Process.run('deno', ['--version']);
-      if (result.exitCode == 0) return 'deno';
-    } catch (_) {}
-    return null;
   }
 
   @override

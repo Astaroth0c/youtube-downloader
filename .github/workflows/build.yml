@@ -67,7 +67,6 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
       - run: flutter pub get
       - run: bash tool/fetch_ffmpeg.sh linux
-      - run: bash tool/fetch_deno.sh linux
       - run: flutter build linux --release
       - run: bash tool/package_appimage.sh
       - uses: actions/upload-artifact@v4
@@ -93,7 +92,6 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
       - run: flutter pub get
       - run: bash tool/fetch_ffmpeg.sh windows
-      - run: bash tool/fetch_deno.sh windows
       - run: flutter build windows --release
       - run: choco install innosetup -y
         shell: pwsh
