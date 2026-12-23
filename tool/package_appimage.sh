@@ -30,6 +30,13 @@ EOF
 cp "$ROOT/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" \
   "$APP/youtube_downloader.png"
 
+cat > "$APP/AppRun" <<'EOF'
+#!/bin/sh
+HERE="$(dirname "$(readlink -f "$0")")"
+exec "$HERE/usr/bin/youtube_downloader" "$@"
+EOF
+chmod +x "$APP/AppRun"
+
 curl -sL --fail -o "$WORK/linuxdeploy.AppImage" \
   https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
 chmod +x "$WORK/linuxdeploy.AppImage"
