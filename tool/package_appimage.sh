@@ -24,6 +24,11 @@ if [ -f "$ROOT/assets/ffmpeg/linux/ffmpeg" ]; then
   chmod +x "$APP/usr/bin/ffmpeg"
 fi
 
+if [ -f "$ROOT/assets/deno/linux/deno" ]; then
+  cp "$ROOT/assets/deno/linux/deno" "$APP/usr/bin/deno"
+  chmod +x "$APP/usr/bin/deno"
+fi
+
 cat > "$APP/youtube_downloader.desktop" <<'EOF'
 [Desktop Entry]
 Type=Application

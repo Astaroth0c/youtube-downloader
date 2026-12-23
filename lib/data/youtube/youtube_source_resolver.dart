@@ -16,16 +16,34 @@ class YoutubeSourceResolver implements SourceResolver {
 
   /// Cria o resolver com solver de desafios JS (Deno) quando disponível.
   static Future<YoutubeSourceResolver> create() async {
-    try {
-      final result = await Process.run('deno', ['--version']);
-      if (result.exitCode == 0) {
-        final solver = await DenoEJSSolver.init();
+    final denoExe = await _findDeno();
+    if (denoExe != null) {
+      try {
+        final solver = await DenoEJSSolver.init(denoExe: denoExe);
         return YoutubeSourceResolver(client: YoutubeExplode(jsSolver: solver));
+      } catch (_) {
+        // Falha ao iniciar o Deno: segue sem solver de challenges JS.
       }
-    } catch (_) {
-      // Deno indisponível: segue sem solver de challenges JS.
     }
     return YoutubeSourceResolver();
+  }
+
+  static Future<String?> _findDeno() async {
+    final fileName = Platform.isWindows ? 'deno.exe' : 'deno';
+
+    final besideExecutable = File(
+        '${File(Platform.resolvedExecutable).parent.path}/$fileName');
+    if (await besideExecutable.exists()) return besideExecutable.path;
+
+    final platformDir = Platform.isWindows ? 'windows' : 'linux';
+    final devPath = File('assets/deno/$platformDir/$fileName');
+    if (await devPath.exists()) return devPath.path;
+
+    try {
+      final result = await Process.run('deno', ['--version']);
+      if (result.exitCode == 0) return 'deno';
+    } catch (_) {}
+    return null;
   }
 
   @override

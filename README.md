@@ -32,6 +32,9 @@ Base de código única em **Flutter/Dart**.
 
 - `lib/data` — extração YouTube (`youtube_explode_dart`), download HTTP,
   conversão (FFmpeg) e storage (settings, salvamento)
+- `third_party/youtube_explode_dart` — cópia vendorizada da biblioteca com
+  um patch que ignora streams com URL inválida/vazia (corrige erro
+  `No host specified in URI` no download)
 - `lib/domain` — modelos, roteador de URLs, fila de downloads e interfaces
   de serviço
 - `lib/presentation` — telas (Download, Fila, Configurações) e i18n PT/EN
@@ -41,6 +44,7 @@ Base de código única em **Flutter/Dart**.
 ```bash
 flutter pub get
 bash tool/fetch_ffmpeg.sh     # baixa FFmpeg para desktop (linux/windows)
+bash tool/fetch_deno.sh       # baixa Deno para desktop (linux/windows)
 flutter run                   # desktop ou Android conectado
 ```
 
@@ -68,9 +72,10 @@ Push de uma tag `v*` publica os artefatos em uma release do GitHub.
 
 ## Limitações conhecidas
 
-- A extração YouTube (`youtube_explode_dart`) decifra desafios JavaScript do
-  YouTube usando **Deno** quando o executável `deno` está no PATH (desktop).
-  Sem Deno, alguns vídeos podem falhar ao resolver streams.
+- No **desktop**, o Deno é baixado por `tool/fetch_deno.sh` e copiado para
+  ao lado do executável nos pacotes de release; sem ele, alguns vídeos podem
+  falhar ao decifrar streams. No **Android** não há Deno, então a extração
+  pode ser limitada em alguns vídeos.
 - Downloads ocorrem apenas com o app em primeiro plano.
 - Legendas em WebM são salvas como `.vtt` lateral (WebM não suporta stream
   de legendas); em MP4/MKV elas são embutidas no vídeo.

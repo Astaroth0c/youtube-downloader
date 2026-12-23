@@ -3,6 +3,10 @@ assets/ffmpeg/linux/
 assets/ffmpeg/windows/
 assets/ffmpeg/android/
 
+# Deno binaries (baixados por tool/fetch_deno.sh)
+assets/deno/linux/
+assets/deno/windows/
+
 # Flutter/Dart
 .dart_tool/
 .flutter-plugins
