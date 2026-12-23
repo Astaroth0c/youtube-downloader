@@ -18,6 +18,12 @@ mkdir -p "$APP/usr/bin" "$DIST"
 # lib/ e assets), pois o layout muda entre versões do Flutter.
 cp -r "$BUNDLE/." "$APP/usr/bin/"
 
+# FFmpeg vai ao lado do executável (não é embarcado como asset Flutter).
+if [ -f "$ROOT/assets/ffmpeg/linux/ffmpeg" ]; then
+  cp "$ROOT/assets/ffmpeg/linux/ffmpeg" "$APP/usr/bin/ffmpeg"
+  chmod +x "$APP/usr/bin/ffmpeg"
+fi
+
 cat > "$APP/youtube_downloader.desktop" <<'EOF'
 [Desktop Entry]
 Type=Application
@@ -45,5 +51,6 @@ cd "$WORK"
 APPIMAGE_EXTRACT_AND_RUN=1 "$WORK/linuxdeploy.AppImage" \
   --appdir "$APP" --output appimage
 
-mv ./*.AppImage "$DIST/"
+find . -maxdepth 1 -name '*.AppImage' ! -name 'linuxdeploy.AppImage' \
+  -exec mv -t "$DIST" {} +
 echo "==> AppImage gerado em $DIST"

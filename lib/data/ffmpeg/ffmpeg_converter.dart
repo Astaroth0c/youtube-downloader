@@ -63,8 +63,26 @@ class FfmpegConverter implements MediaConverter {
             ? 'windows'
             : 'linux';
     final fileName = Platform.isWindows ? 'ffmpeg.exe' : 'ffmpeg';
-    final assetPath = '$assetsRoot/$platformDir/$fileName';
 
+    final envPath = Platform.environment['YD_FFMPEG_PATH'];
+    if (envPath != null &&
+        envPath.isNotEmpty &&
+        await File(envPath).exists()) {
+      return envPath;
+    }
+
+    final besideExecutable = File(
+        '${File(Platform.resolvedExecutable).parent.path}/$fileName');
+    if (await besideExecutable.exists()) {
+      return besideExecutable.path;
+    }
+
+    final devPath = File('$assetsRoot/$platformDir/$fileName');
+    if (await devPath.exists()) {
+      return devPath.path;
+    }
+
+    final assetPath = '$assetsRoot/$platformDir/$fileName';
     late ByteData data;
     try {
       data = await rootBundle.load(assetPath);

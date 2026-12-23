@@ -14,6 +14,7 @@ ArchitecturesInstallIn64BitMode=x64
 
 [Files]
 Source: "..\build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\assets\ffmpeg\windows\ffmpeg.exe"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\YouTube Downloader"; Filename: "{app}\youtube_downloader.exe"

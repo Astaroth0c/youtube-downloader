@@ -40,9 +40,14 @@ Base de código única em **Flutter/Dart**.
 
 ```bash
 flutter pub get
-bash tool/fetch_ffmpeg.sh     # baixa FFmpeg estático para desktop (linux/windows)
+bash tool/fetch_ffmpeg.sh     # baixa FFmpeg para desktop (linux/windows)
 flutter run                   # desktop ou Android conectado
 ```
+
+No desktop, o FFmpeg é usado de `assets/ffmpeg/<plataforma>/` em
+desenvolvimento e é copiado **ao lado do executável** nos pacotes de
+release (AppImage e instalador Windows). Você também pode definir a
+variável de ambiente `YD_FFMPEG_PATH` para apontar um binário externe.
 
 Testes e análise:
 
