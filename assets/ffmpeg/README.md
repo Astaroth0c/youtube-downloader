@@ -7,8 +7,8 @@ Estrutura esperada:
 
 ```
 assets/ffmpeg/
-  linux/ffmpeg        # Linux x64 (estático, johnvansickle)
-  windows/ffmpeg.exe  # Windows x64 (estático, BtbN FFmpeg-Builds)
+  linux/ffmpeg        # Linux x64 (BtbN FFmpeg-Builds)
+  windows/ffmpeg.exe  # Windows x64 (BtbN FFmpeg-Builds)
 ```
 
 No **Android** a conversão usa FFmpegKit via Gradle (sem binário em assets);
