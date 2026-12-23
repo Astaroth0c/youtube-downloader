@@ -15,5 +15,7 @@ else
   exit 1
 fi
 
-"$ISCC" tools/installer.iss
+# O Inno Setup resolve caminhos relativos ao diretório de trabalho;
+# roda a partir de tools/ para que ..\aponte para a raiz do repo.
+(cd "$ROOT/tools" && "$ISCC" installer.iss)
 echo "==> Instalador gerado em $ROOT/dist"

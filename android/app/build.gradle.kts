@@ -47,10 +47,6 @@ android {
     }
 }
 
-dependencies {
-    implementation("com.arthenica:ffmpeg-kit-full:6.0-2")
-}
-
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17

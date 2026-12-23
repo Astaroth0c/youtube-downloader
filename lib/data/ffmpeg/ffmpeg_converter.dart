@@ -2,24 +2,20 @@ library;
 
 import 'dart:io';
 
+import 'package:ffmpeg_kit_flutter_new/ffmpeg_kit.dart';
+import 'package:ffmpeg_kit_flutter_new/return_code.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../domain/models.dart';
 import '../../domain/services.dart';
 import 'ffmpeg_args.dart';
-import 'ffmpeg_kit_channel.dart';
 
 class FfmpegConverter implements MediaConverter {
   final String? executablePath;
   final String assetsRoot;
-  final FfmpegKitChannel kitChannel;
 
-  FfmpegConverter({
-    this.executablePath,
-    this.assetsRoot = 'assets/ffmpeg',
-    FfmpegKitChannel? kitChannel,
-  }) : kitChannel = kitChannel ?? const FfmpegKitChannel();
+  FfmpegConverter({this.executablePath, this.assetsRoot = 'assets/ffmpeg'});
 
   @override
   Future<void> convert({
@@ -36,8 +32,14 @@ class FfmpegConverter implements MediaConverter {
       format: format,
       outputPath: outputPath,
     );
+
     if (Platform.isAndroid) {
-      await kitChannel.execute(args);
+      final session = await FFmpegKit.executeWithArguments(args);
+      final returnCode = await session.getReturnCode();
+      if (!ReturnCode.isSuccess(returnCode)) {
+        final trace = await session.getFailStackTrace();
+        throw Exception('FFmpeg falhou: $returnCode${trace != null ? '\n$trace' : ''}');
+      }
       return;
     }
 
@@ -65,7 +67,8 @@ class FfmpegConverter implements MediaConverter {
     } catch (_) {
       throw Exception(
         'FFmpeg não encontrado em "$assetPath". '
-        'Execute tool/fetch_ffmpeg.sh para baixar os binários.',);
+        'Execute tool/fetch_ffmpeg.sh para baixar os binários.',
+      );
     }
 
     final temp = await getTemporaryDirectory();

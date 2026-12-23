@@ -3,11 +3,7 @@ package io.github.astaroth0c.youtube_downloader
 import android.content.ContentValues
 import android.net.Uri
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
 import android.provider.MediaStore
-import com.arthenica.ffmpegkit.FFmpegKit
-import com.arthenica.ffmpegkit.ReturnCode
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
@@ -28,38 +24,6 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
-        MethodChannel(
-            flutterEngine.dartExecutor.binaryMessenger,
-            "youtube_downloader/ffmpeg"
-        ).setMethodCallHandler { call, result ->
-            when (call.method) {
-                "execute" -> executeFfmpeg(call, result)
-                else -> result.notImplemented()
-            }
-        }
-    }
-
-    private fun executeFfmpeg(call: MethodCall, result: MethodChannel.Result) {
-        val command = call.argument<String>("command")
-        if (command == null) {
-            result.error("invalid_args", "command ausente", null)
-            return
-        }
-        Thread {
-            val session = FFmpegKit.execute(command)
-            val returnCode = session.returnCode.value
-            Handler(Looper.getMainLooper()).post {
-                if (returnCode == ReturnCode.SUCCESS.value) {
-                    result.success(returnCode)
-                } else {
-                    result.error(
-                        "ffmpeg_error",
-                        session.failStackTrace ?: "FFmpeg falhou",
-                        null
-                    )
-                }
-            }
-        }.start()
     }
 
     private fun saveFile(call: MethodCall, result: MethodChannel.Result) {
@@ -82,6 +46,8 @@ class MainActivity : FlutterActivity() {
                 "webm" -> "video/webm"
                 "mp3" -> "audio/mpeg"
                 "m4a" -> "audio/mp4"
+                "vtt" -> "text/vtt"
+                "srt" -> "application/x-subrip"
                 else -> "application/octet-stream"
             }
             val relativePath =

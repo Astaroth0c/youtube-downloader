@@ -12,11 +12,11 @@ trap 'rm -rf "$WORK"' EXIT
 test -d "$BUNDLE" || { echo "Bundle não encontrado: $BUNDLE"; exit 1; }
 
 APP="$WORK/AppDir"
-mkdir -p "$APP/usr/bin" "$APP/usr/lib" "$DIST"
+mkdir -p "$APP/usr/bin" "$DIST"
 
-cp "$BUNDLE/youtube_downloader" "$APP/usr/bin/"
-cp -r "$BUNDLE/flutter_assets" "$APP/usr/bin/"
-cp "$BUNDLE"/lib/* "$APP/usr/lib/"
+# Replica o bundle inteiro preservando a estrutura relativa (executável,
+# lib/ e assets), pois o layout muda entre versões do Flutter.
+cp -r "$BUNDLE/." "$APP/usr/bin/"
 
 cat > "$APP/youtube_downloader.desktop" <<'EOF'
 [Desktop Entry]
