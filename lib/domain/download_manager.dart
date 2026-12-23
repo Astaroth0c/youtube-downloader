@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import 'models.dart';
 import 'services.dart';
+import 'tag_metadata.dart';
 import 'utils.dart';
 
 class DownloadManager extends ChangeNotifier {
@@ -14,10 +15,12 @@ class DownloadManager extends ChangeNotifier {
   final MediaConverter converter;
   final SaveService saver;
   final DirectoryProvider directories;
+  final SubtitleService? subtitles;
 
   final List<DownloadItem> _items = [];
   final Set<String> _cancelled = {};
   bool _running = false;
+  AppSettings? _lastSettings;
 
   DownloadManager({
     required this.resolver,
@@ -25,11 +28,13 @@ class DownloadManager extends ChangeNotifier {
     required this.converter,
     required this.saver,
     required this.directories,
+    this.subtitles,
   });
 
   List<DownloadItem> get items => List.unmodifiable(_items);
 
   void addSource(ResolvedSource source, AppSettings settings) {
+    _lastSettings = settings;
     for (final video in source.videos) {
       _items.add(DownloadItem(
         id: '${DateTime.now().microsecondsSinceEpoch}_${video.id}_${_items.length}',
@@ -50,6 +55,23 @@ class DownloadManager extends ChangeNotifier {
       }
     }
     notifyListeners();
+  }
+
+  /// Recoloca um item failed/cancelled na fila para nova tentativa.
+  void retry(String itemId) {
+    final settings = _lastSettings;
+    for (final item in _items) {
+      if (item.id == itemId &&
+          (item.status == DownloadStatus.failed ||
+              item.status == DownloadStatus.cancelled)) {
+        _cancelled.remove(itemId);
+        item.status = DownloadStatus.pending;
+        item.errorMessage = null;
+        item.progress = 0;
+      }
+    }
+    notifyListeners();
+    if (settings != null) _processQueue(settings);
   }
 
   Future<void> _processQueue(AppSettings settings) async {
@@ -156,23 +178,53 @@ class DownloadManager extends ChangeNotifier {
       notifyListeners();
 
       final outputPath = '${workDir.path}/output.${format.extension}';
+      final metadata = settings.automaticTagging
+          ? TagParser.parse(item.video.title).toFfmpegMetadata()
+          : null;
       await converter.convert(
         videoInput: videoInput,
         audioInput: audioInput,
         muxedInput: muxedInput,
         format: format,
         outputPath: outputPath,
+        metadata: metadata,
       );
 
-      final fileName =
-          '${DownloadUtils.sanitizeFileName(item.video.title)}.${format.extension}';
+      final baseName = DownloadUtils.sanitizeFileName(item.video.title);
+      final fileName = '$baseName.${format.extension}';
       final saved = await saver.save(
         sourcePath: outputPath,
         fileName: fileName,
         isAudio: format.isAudio,
       );
-
       item.outputPath = saved;
+
+      if (settings.downloadSubtitles && subtitles != null && !settings.audioOnly) {
+        try {
+          final content =
+              await subtitles!.fetchSubtitle(item.video.id, settings.locale);
+          if (content != null && content.isNotEmpty) {
+            final vttPath = '${workDir.path}/$baseName.vtt';
+            await File(vttPath).writeAsString(content);
+            item.subtitlePath = await saver.save(
+              sourcePath: vttPath,
+              fileName: '$baseName.vtt',
+              isAudio: false,
+            );
+          }
+        } catch (_) {
+          // Legendas são best-effort: não falha o download do vídeo.
+        }
+      }
+
+      if (settings.openFolderOnDone) {
+        try {
+          await saver.openContainingFolder(saved);
+        } catch (_) {
+          // Abrir a pasta é Best-effort.
+        }
+      }
+
       item.progress = 1;
       item.status = DownloadStatus.completed;
       notifyListeners();

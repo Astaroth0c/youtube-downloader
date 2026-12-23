@@ -16,7 +16,7 @@ class FakeResolver implements SourceResolver {
   );
 
   final StreamSelection selection;
-  final bool shouldThrow;
+  bool shouldThrow;
 
   @override
   Future<ResolvedSource> resolve(String url) async => ResolvedSource(
@@ -33,6 +33,17 @@ class FakeResolver implements SourceResolver {
   }) async {
     if (shouldThrow) throw StateError('boom');
     return selection;
+  }
+}
+
+class FakeSubtitleService implements SubtitleService {
+  String? content = 'WEBVTT\n\n00:00.000 --> 00:01.000\nOlá';
+  int calls = 0;
+
+  @override
+  Future<String?> fetchSubtitle(String videoId, String preferredLanguage) async {
+    calls++;
+    return content;
   }
 }
 
@@ -55,6 +66,7 @@ class FakeDownloader implements StreamDownloader {
 
 class FakeConverter implements MediaConverter {
   OutputFormat? lastFormat;
+  Map<String, String>? lastMetadata;
 
   @override
   Future<void> convert({
@@ -63,19 +75,32 @@ class FakeConverter implements MediaConverter {
     String? muxedInput,
     required OutputFormat format,
     required String outputPath,
+    Map<String, String>? metadata,
   }) async {
     lastFormat = format;
+    lastMetadata = metadata;
     await File(outputPath).writeAsBytes([4, 5, 6]);
   }
 }
 
 class FakeSaver implements SaveService {
+  final savedNames = <String>[];
+  String? openedFolderOf;
+
   @override
   Future<String> save({
     required String sourcePath,
     required String fileName,
     required bool isAudio,
-  }) async => '/saved/$fileName';
+  }) async {
+    savedNames.add(fileName);
+    return '/saved/$fileName';
+  }
+
+  @override
+  Future<void> openContainingFolder(String filePath) async {
+    openedFolderOf = filePath;
+  }
 }
 
 class FakeDirectories implements DirectoryProvider {
@@ -101,23 +126,28 @@ Future<void> waitFor(bool Function() condition) async {
 
 void main() {
   late FakeResolver resolver;
+  late FakeSubtitleService subtitles;
   late FakeDownloader downloader;
   late FakeConverter converter;
+  late FakeSaver saver;
   late FakeDirectories directories;
   late DownloadManager manager;
 
   setUp(() async {
     resolver = FakeResolver();
+    subtitles = FakeSubtitleService();
     downloader = FakeDownloader();
     converter = FakeConverter();
+    saver = FakeSaver();
     directories = FakeDirectories();
     await directories.init();
     manager = DownloadManager(
       resolver: resolver,
       downloader: downloader,
       converter: converter,
-      saver: FakeSaver(),
+      saver: saver,
       directories: directories,
+      subtitles: subtitles,
     );
   });
 
@@ -152,8 +182,9 @@ void main() {
       resolver: resolver,
       downloader: downloader,
       converter: converter,
-      saver: FakeSaver(),
+      saver: saver,
       directories: directories,
+      subtitles: subtitles,
     );
 
     manager.addSource(
@@ -167,15 +198,7 @@ void main() {
   });
 
   test('erro do resolver marca item como failed', () async {
-    resolver = FakeResolver(shouldThrow: true);
-    manager = DownloadManager(
-      resolver: resolver,
-      downloader: downloader,
-      converter: converter,
-      saver: FakeSaver(),
-      directories: directories,
-    );
-
+    resolver.shouldThrow = true;
     manager.addSource(source(1), const AppSettings());
     await waitFor(() => manager.items.single.status == DownloadStatus.failed);
 
@@ -194,5 +217,60 @@ void main() {
     expect(manager.items[0].status, DownloadStatus.completed);
     expect(manager.items[1].status, DownloadStatus.cancelled);
     expect(downloader.calls, 2);
+  });
+
+  test('legendas são salvas em WebVTT quando habilitadas', () async {
+    manager.addSource(source(1),
+        const AppSettings(downloadSubtitles: true));
+    await waitFor(
+        () => manager.items.single.status == DownloadStatus.completed);
+
+    expect(subtitles.calls, 1);
+    expect(manager.items.single.subtitlePath, '/saved/video 0.vtt');
+    expect(saver.savedNames, contains('video 0.vtt'));
+  });
+
+  test('sem legendas quando desabilitadas ou modo áudio', () async {
+    manager.addSource(source(1), const AppSettings(downloadSubtitles: false));
+    await waitFor(
+        () => manager.items.single.status == DownloadStatus.completed);
+    expect(subtitles.calls, 0);
+  });
+
+  test('tagging automático envia metadados ao conversor', () async {
+    manager.addSource(source(1), const AppSettings());
+    await waitFor(
+        () => manager.items.single.status == DownloadStatus.completed);
+
+    expect(converter.lastMetadata?['title'], 'video 0');
+  });
+
+  test('tagging desabilitado envia metadados nulos', () async {
+    manager.addSource(source(1), const AppSettings(automaticTagging: false));
+    await waitFor(
+        () => manager.items.single.status == DownloadStatus.completed);
+
+    expect(converter.lastMetadata, isNull);
+  });
+
+  test('abrir pasta ao concluir chama o saver', () async {
+    manager.addSource(source(1), const AppSettings(openFolderOnDone: true));
+    await waitFor(
+        () => manager.items.single.status == DownloadStatus.completed);
+
+    expect(saver.openedFolderOf, '/saved/video 0.mp4');
+  });
+
+  test('retry reprocessa item que falhou', () async {
+    resolver.shouldThrow = true;
+    manager.addSource(source(1), const AppSettings());
+    await waitFor(() => manager.items.single.status == DownloadStatus.failed);
+
+    resolver.shouldThrow = false;
+    manager.retry(manager.items.single.id);
+    await waitFor(
+        () => manager.items.single.status == DownloadStatus.completed);
+
+    expect(manager.items.single.outputPath, '/saved/video 0.mp4');
   });
 }

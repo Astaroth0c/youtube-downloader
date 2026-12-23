@@ -33,6 +33,14 @@ abstract final class AppStrings {
     'emptyQueue': 'A fila está vazia.',
     'invalidUrl': 'URL ou ID do YouTube inválido.',
     'noVideos': 'Nenhum vídeo encontrado.',
+    'downloadSubtitles': 'Baixar legendas (WebVTT)',
+    'automaticTagging': 'Tagging automático de metadados',
+    'openFolderOnDone': 'Abrir pasta ao concluir',
+    'themeMode': 'Tema',
+    'themeSystem': 'Sistema',
+    'themeLight': 'Claro',
+    'themeDark': 'Escuro',
+    'retry': 'Tentar novamente',
   };
 
   static const _en = <String, String>{
@@ -67,6 +75,14 @@ abstract final class AppStrings {
     'emptyQueue': 'The queue is empty.',
     'invalidUrl': 'Invalid YouTube URL or ID.',
     'noVideos': 'No videos found.',
+    'downloadSubtitles': 'Download subtitles (WebVTT)',
+    'automaticTagging': 'Automatic metadata tagging',
+    'openFolderOnDone': 'Open folder when done',
+    'themeMode': 'Theme',
+    'themeSystem': 'System',
+    'themeLight': 'Light',
+    'themeDark': 'Dark',
+    'retry': 'Retry',
   };
 
   static String t(String locale, String key, {int? count}) {

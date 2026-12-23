@@ -4,21 +4,26 @@ Aplicação multi-plataforma (Windows, Linux e Android) para baixar vídeos, pla
 
 Base de código única em **Flutter/Dart**.
 
-## Funcionalidades (v1)
+## Funcionalidades
 
 - Download de vídeo avulso, playlist ou canal a partir de URL
 - Qualidade até 1080p + melhor áudio disponível
 - Formatos de saída: vídeo **MP4, MKV, WebM**; áudio **MP3, M4A**
 - Modo "somente áudio"
-- Fila de downloads com progresso e cancelamento
+- **Legendas**: download de legendas do YouTube em WebVTT (`.vtt`) junto do vídeo
+- **Tagging automático**: metadados (título, artista, álbum, gênero) gravados
+  via FFmpeg a partir do título do vídeo
+- Fila de downloads com progresso, cancelamento e **retry** de itens falhos
+- **Temas** claro/escuro/sistema e interface em Português (BR) e English
+- **Abrir pasta de destino** ao concluir (desktop)
 - Downloads em primeiro plano
-- Interface em Português (BR) e English
 
 ## Plataformas
 
 - **Android**: APK nativo (arm64), Android 10+ (minSdk 29). Salvamento em
   `Movies/YoutubeDownloader` ou `Music/YoutubeDownloader` via MediaStore,
-  sem permissão especial. Conversão via **FFmpegKit** (dependência Gradle).
+  sem permissão especial. Conversão via plugin **ffmpeg_kit_flutter_new**
+  (FFmpeg 9.1 full GPL, libs nativas pré-compiladas).
 - **Windows**: executável + instalador Inno Setup (`tool/installer.iss`).
 - **Linux**: AppImage (`tool/package_appimage.sh`).
 
@@ -55,11 +60,12 @@ O GitHub Actions (`.github/workflows/build.yml`) roda testes e gera:
 
 Push de uma tag `v*` publica os artefatos em uma release do GitHub.
 
-## Limitações conhecida da v1
+## Limitações conhecidas
 
 - A extração YouTube (`youtube_explode_dart`) decifra desafios JavaScript do
   YouTube usando **Deno** quando o executável `deno` está no PATH (desktop).
   Sem Deno, alguns vídeos podem falhar ao resolver streams.
 - Downloads ocorrem apenas com o app em primeiro plano.
-- Legendas, tagging automático, subset de playlist, filtros e downloads em
-  segundo plano ficam para versões futuras.
+- Legendas são salvas como arquivo `.vtt` separado (não embutidas no vídeo).
+- Subset de playlist, filtros por duração e downloads em segundo plano
+  ficam para versões futuras.

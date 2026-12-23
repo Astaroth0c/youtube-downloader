@@ -16,6 +16,7 @@ abstract final class FfmpegArgs {
     String? muxedInput,
     required OutputFormat format,
     required String outputPath,
+    Map<String, String>? metadata,
   }) {
     if (format.isAudio) {
       final source = muxedInput ?? audioInput;
@@ -25,7 +26,9 @@ abstract final class FfmpegArgs {
       final codec = format == OutputFormat.mp3
           ? ['-codec:a', 'libmp3lame', '-q:a', '2']
           : ['-codec:a', 'aac', '-b:a', '192k'];
-      return ['-i', source, '-vn', ...codec, '-y', outputPath];
+      return [
+        '-i', source, '-vn', ...codec, ..._metadataArgs(metadata), '-y', outputPath
+      ];
     }
 
     final inputs = [
@@ -68,7 +71,12 @@ abstract final class FfmpegArgs {
       });
     }
 
-    args.addAll(['-y', outputPath]);
+    args.addAll([..._metadataArgs(metadata), '-y', outputPath]);
     return args;
   }
+
+  static List<String> _metadataArgs(Map<String, String>? metadata) => [
+        for (final entry in (metadata ?? {}).entries)
+          ...['-metadata', '${entry.key}=${entry.value}'],
+      ];
 }

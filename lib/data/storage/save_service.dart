@@ -45,4 +45,16 @@ class AppSaveService implements SaveService {
     await File(sourcePath).copy(target.path);
     return target.path;
   }
+
+  @override
+  Future<void> openContainingFolder(String filePath) async {
+    if (Platform.isAndroid) return;
+    final directory = File(filePath).parent.path;
+    final command = Platform.isWindows ? 'explorer' : 'xdg-open';
+    try {
+      await Process.run(command, [directory]);
+    } catch (_) {
+      // Abrir a pasta é best-effort.
+    }
+  }
 }

@@ -42,6 +42,37 @@ class SettingsPage extends StatelessWidget {
                     : settings.format),
           )),
         ),
+        SwitchListTile(
+          title: Text(t('downloadSubtitles')),
+          value: settings.downloadSubtitles,
+          onChanged: (value) =>
+              controller.update(settings.copyWith(downloadSubtitles: value)),
+        ),
+        SwitchListTile(
+          title: Text(t('automaticTagging')),
+          value: settings.automaticTagging,
+          onChanged: (value) =>
+              controller.update(settings.copyWith(automaticTagging: value)),
+        ),
+        if (!Platform.isAndroid) ...[
+          SwitchListTile(
+            title: Text(t('openFolderOnDone')),
+            value: settings.openFolderOnDone,
+            onChanged: (value) =>
+                controller.update(settings.copyWith(openFolderOnDone: value)),
+          ),
+          ListTile(
+            leading: const Icon(Icons.folder),
+            title: Text(t('savePath')),
+            subtitle: Text(settings.savePath ?? t('savePathDefault')),
+            trailing: IconButton(
+              icon: const Icon(Icons.folder_open),
+              tooltip: t('chooseFolder'),
+              onPressed: pickFolder,
+            ),
+          ),
+        ],
+        const SizedBox(height: 8),
         DropdownButtonFormField<OutputFormat>(
           initialValue: settings.format,
           decoration: InputDecoration(
@@ -61,19 +92,6 @@ class SettingsPage extends StatelessWidget {
           },
         ),
         const SizedBox(height: 16),
-        if (!Platform.isAndroid) ...[
-          ListTile(
-            leading: const Icon(Icons.folder),
-            title: Text(t('savePath')),
-            subtitle: Text(settings.savePath ?? t('savePathDefault')),
-            trailing: IconButton(
-              icon: const Icon(Icons.folder_open),
-              tooltip: t('chooseFolder'),
-              onPressed: pickFolder,
-            ),
-          ),
-          const SizedBox(height: 8),
-        ],
         DropdownButtonFormField<String>(
           initialValue: locale,
           decoration: InputDecoration(
@@ -87,6 +105,25 @@ class SettingsPage extends StatelessWidget {
           onChanged: (language) {
             if (language != null) {
               controller.update(settings.copyWith(locale: language));
+            }
+          },
+        ),
+        const SizedBox(height: 16),
+        DropdownButtonFormField<String>(
+          initialValue: settings.themeMode,
+          decoration: InputDecoration(
+            labelText: t('themeMode'),
+            border: const OutlineInputBorder(),
+          ),
+          items: [
+            DropdownMenuItem(
+                value: 'system', child: Text(t('themeSystem'))),
+            DropdownMenuItem(value: 'light', child: Text(t('themeLight'))),
+            DropdownMenuItem(value: 'dark', child: Text(t('themeDark'))),
+          ],
+          onChanged: (themeMode) {
+            if (themeMode != null) {
+              controller.update(settings.copyWith(themeMode: themeMode));
             }
           },
         ),

@@ -79,6 +79,7 @@ class DownloadItem {
   double progress;
   String? errorMessage;
   String? outputPath;
+  String? subtitlePath;
 
   DownloadItem({
     required this.id,
@@ -87,6 +88,7 @@ class DownloadItem {
     this.progress = 0,
     this.errorMessage,
     this.outputPath,
+    this.subtitlePath,
   });
 }
 
@@ -96,6 +98,10 @@ class AppSettings {
   final bool audioOnly;
   final int maxVideoHeight;
   final String locale;
+  final bool downloadSubtitles;
+  final bool automaticTagging;
+  final bool openFolderOnDone;
+  final String themeMode;
 
   const AppSettings({
     this.savePath,
@@ -103,6 +109,10 @@ class AppSettings {
     this.audioOnly = false,
     this.maxVideoHeight = 1080,
     this.locale = 'pt',
+    this.downloadSubtitles = false,
+    this.automaticTagging = true,
+    this.openFolderOnDone = false,
+    this.themeMode = 'system',
   });
 
   AppSettings copyWith({
@@ -111,6 +121,10 @@ class AppSettings {
     bool? audioOnly,
     int? maxVideoHeight,
     String? locale,
+    bool? downloadSubtitles,
+    bool? automaticTagging,
+    bool? openFolderOnDone,
+    String? themeMode,
   }) {
     return AppSettings(
       savePath: savePath ?? this.savePath,
@@ -118,6 +132,10 @@ class AppSettings {
       audioOnly: audioOnly ?? this.audioOnly,
       maxVideoHeight: maxVideoHeight ?? this.maxVideoHeight,
       locale: locale ?? this.locale,
+      downloadSubtitles: downloadSubtitles ?? this.downloadSubtitles,
+      automaticTagging: automaticTagging ?? this.automaticTagging,
+      openFolderOnDone: openFolderOnDone ?? this.openFolderOnDone,
+      themeMode: themeMode ?? this.themeMode,
     );
   }
 
@@ -127,6 +145,10 @@ class AppSettings {
         'audioOnly': audioOnly,
         'maxVideoHeight': maxVideoHeight,
         'locale': locale,
+        'downloadSubtitles': downloadSubtitles,
+        'automaticTagging': automaticTagging,
+        'openFolderOnDone': openFolderOnDone,
+        'themeMode': themeMode,
       };
 
   factory AppSettings.fromJson(Map<String, dynamic> json) {
@@ -139,6 +161,10 @@ class AppSettings {
       audioOnly: json['audioOnly'] as bool? ?? false,
       maxVideoHeight: json['maxVideoHeight'] as int? ?? 1080,
       locale: json['locale'] as String? ?? 'pt',
+      downloadSubtitles: json['downloadSubtitles'] as bool? ?? false,
+      automaticTagging: json['automaticTagging'] as bool? ?? true,
+      openFolderOnDone: json['openFolderOnDone'] as bool? ?? false,
+      themeMode: json['themeMode'] as String? ?? 'system',
     );
   }
 }

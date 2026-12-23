@@ -55,6 +55,9 @@ class QueuePage extends StatelessWidget {
                   if (item.outputPath case final path?)
                     Text(path,
                         style: Theme.of(context).textTheme.bodySmall),
+                  if (item.subtitlePath case final path?)
+                    Text(path,
+                        style: Theme.of(context).textTheme.bodySmall),
                 ],
               ),
               trailing: canCancel
@@ -63,7 +66,14 @@ class QueuePage extends StatelessWidget {
                       tooltip: t('cancel'),
                       onPressed: () => manager.cancel(item.id),
                     )
-                  : null,
+                  : (item.status == DownloadStatus.failed ||
+                          item.status == DownloadStatus.cancelled)
+                      ? IconButton(
+                          icon: const Icon(Icons.refresh),
+                          tooltip: t('retry'),
+                          onPressed: () => manager.retry(item.id),
+                        )
+                      : null,
             );
           },
         );

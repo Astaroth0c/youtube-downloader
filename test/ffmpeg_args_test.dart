@@ -90,6 +90,19 @@ void main() {
       expect(args, contains('libopus'));
     });
 
+    test('metadados viram opções -metadata', () {
+      final args = FfmpegArgs.build(
+        audioInput: '/tmp/audio.webm',
+        format: OutputFormat.mp3,
+        outputPath: '/tmp/out.mp3',
+        metadata: {'title': 'Song', 'artist': 'Artist'},
+      );
+      final metadataIndex = args.indexOf('-metadata');
+      expect(metadataIndex, greaterThan(0));
+      expect(args[metadataIndex + 1], 'title=Song');
+      expect(args, contains('artist=Artist'));
+    });
+
     test('nenhuma entrada de vídeo falha', () {
       expect(
         () => FfmpegArgs.build(

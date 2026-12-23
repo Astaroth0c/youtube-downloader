@@ -12,6 +12,12 @@ abstract interface class SourceResolver {
   });
 }
 
+abstract interface class SubtitleService {
+  /// Retorna o conteúdo WebVTT da legenda mais adequada, ou null se o vídeo
+  /// não tiver legendas.
+  Future<String?> fetchSubtitle(String videoId, String preferredLanguage);
+}
+
 abstract interface class StreamDownloader {
   Future<void> download(
     StreamChoice choice,
@@ -28,6 +34,7 @@ abstract interface class MediaConverter {
     String? muxedInput,
     required OutputFormat format,
     required String outputPath,
+    Map<String, String>? metadata,
   });
 }
 
@@ -37,6 +44,8 @@ abstract interface class SaveService {
     required String fileName,
     required bool isAudio,
   });
+
+  Future<void> openContainingFolder(String filePath);
 }
 
 abstract interface class DirectoryProvider {

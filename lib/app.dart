@@ -2,8 +2,8 @@ library;
 
 import 'dart:io';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'data/ffmpeg/ffmpeg_converter.dart';
@@ -11,8 +11,10 @@ import 'data/storage/app_settings_store.dart';
 import 'data/storage/path_directory_provider.dart';
 import 'data/storage/save_service.dart';
 import 'data/youtube/http_stream_downloader.dart';
+import 'data/youtube/youtube_subtitle_service.dart';
 import 'domain/download_manager.dart';
 import 'domain/services.dart';
+import 'presentation/app_theme.dart';
 import 'presentation/main_page.dart';
 import 'presentation/settings_controller.dart';
 
@@ -33,11 +35,13 @@ class YouTubeDownloaderApp extends StatefulWidget {
 class _YouTubeDownloaderAppState extends State<YouTubeDownloaderApp> {
   late final SettingsController _settings;
   late final DownloadManager _manager;
+  late final YoutubeSubtitleService _subtitles;
 
   @override
   void initState() {
     super.initState();
     _settings = SettingsController(widget.store, widget.store.load());
+    _subtitles = YoutubeSubtitleService();
     _manager = DownloadManager(
       resolver: widget.resolver,
       downloader: HttpStreamDownloader(),
@@ -49,6 +53,7 @@ class _YouTubeDownloaderAppState extends State<YouTubeDownloaderApp> {
             : null,
       ),
       directories: PathDirectoryProvider(),
+      subtitles: _subtitles,
     );
   }
 
@@ -56,6 +61,7 @@ class _YouTubeDownloaderAppState extends State<YouTubeDownloaderApp> {
   void dispose() {
     _manager.dispose();
     _settings.dispose();
+    _subtitles.dispose();
     super.dispose();
   }
 
@@ -66,13 +72,17 @@ class _YouTubeDownloaderAppState extends State<YouTubeDownloaderApp> {
         ChangeNotifierProvider.value(value: _settings),
         ChangeNotifierProvider.value(value: _manager),
       ],
-      child: MaterialApp(
-        title: 'YouTube Downloader',
-        theme: ThemeData(
-          colorSchemeSeed: Colors.red,
-          useMaterial3: true,
-        ),
-        home: MainPage(resolver: widget.resolver),
+      child: Consumer<SettingsController>(
+        builder: (context, settingsController, _) {
+          final settings = settingsController.value;
+          return MaterialApp(
+            title: 'YouTube Downloader',
+            theme: AppTheme.light(),
+            darkTheme: AppTheme.dark(),
+            themeMode: AppTheme.modeFromString(settings.themeMode),
+            home: MainPage(resolver: widget.resolver),
+          );
+        },
       ),
     );
   }
