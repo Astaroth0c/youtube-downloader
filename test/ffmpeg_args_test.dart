@@ -103,6 +103,41 @@ void main() {
       expect(args, contains('artist=Artist'));
     });
 
+    test('legendas embutidas em MP4 com muxed', () {
+      final args = FfmpegArgs.build(
+        muxedInput: '/tmp/muxed.mp4',
+        format: OutputFormat.mp4,
+        outputPath: '/tmp/out.mp4',
+        subtitleInput: '/tmp/subs.vtt',
+      );
+      expect(args, contains('mov_text'));
+      expect(args, contains('/tmp/subs.vtt'));
+      expect(args, contains('1:0'));
+    });
+
+    test('legendas embutidas em MKV com streams separados', () {
+      final args = FfmpegArgs.build(
+        videoInput: '/tmp/video.webm',
+        audioInput: '/tmp/audio.webm',
+        format: OutputFormat.mkv,
+        outputPath: '/tmp/out.mkv',
+        subtitleInput: '/tmp/subs.vtt',
+      );
+      expect(args, contains('srt'));
+      expect(args, contains('2:0'));
+    });
+
+    test('legendas são ignoradas em WebM', () {
+      final args = FfmpegArgs.build(
+        muxedInput: '/tmp/muxed.webm',
+        format: OutputFormat.webm,
+        outputPath: '/tmp/out.webm',
+        subtitleInput: '/tmp/subs.vtt',
+      );
+      expect(args, isNot(contains('/tmp/subs.vtt')));
+      expect(args, isNot(contains('srt')));
+    });
+
     test('nenhuma entrada de vídeo falha', () {
       expect(
         () => FfmpegArgs.build(

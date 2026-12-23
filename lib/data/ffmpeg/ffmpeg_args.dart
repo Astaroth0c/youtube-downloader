@@ -17,6 +17,7 @@ abstract final class FfmpegArgs {
     required OutputFormat format,
     required String outputPath,
     Map<String, String>? metadata,
+    String? subtitleInput,
   }) {
     if (format.isAudio) {
       final source = muxedInput ?? audioInput;
@@ -40,9 +41,24 @@ abstract final class FfmpegArgs {
       throw ArgumentError('Nenhuma entrada de vídeo ou áudio fornecida.');
     }
 
+    final embedSubs = subtitleInput != null && format != OutputFormat.webm;
+    final subCodec = format == OutputFormat.mp4 ? 'mov_text' : 'srt';
+
     final args = <String>[for (final input in inputs) ...['-i', input]];
+    if (embedSubs) {
+      args.addAll(['-i', subtitleInput]);
+    }
+
     final separate = muxedInput == null && videoInput != null && audioInput != null;
-    if (separate) {
+    if (embedSubs) {
+      if (muxedInput != null) {
+        args.addAll(['-map', '0:v:0', '-map', '0:a:0?', '-map', '1:0']);
+      } else if (separate) {
+        args.addAll(['-map', '0:v:0', '-map', '1:a:0', '-map', '2:0']);
+      } else {
+        args.addAll(['-map', '0:v:0', '-map', '1:0']);
+      }
+    } else if (separate) {
       args.addAll(['-map', '0:v:0', '-map', '1:a:0']);
     }
 
@@ -55,7 +71,9 @@ abstract final class FfmpegArgs {
     };
 
     if (canCopy) {
-      args.addAll(['-c', 'copy']);
+      args.addAll(embedSubs
+          ? ['-c:v', 'copy', '-c:a', 'copy', '-c:s', subCodec]
+          : ['-c', 'copy']);
     } else {
       args.addAll(switch (format) {
         OutputFormat.mp4 => [
@@ -69,6 +87,9 @@ abstract final class FfmpegArgs {
           ],
         _ => ['-an'],
       });
+      if (embedSubs) {
+        args.addAll(['-c:s', subCodec]);
+      }
     }
 
     args.addAll([..._metadataArgs(metadata), '-y', outputPath]);

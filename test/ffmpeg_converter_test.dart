@@ -15,6 +15,7 @@ void main() {
   late Directory temp;
   late String videoWebm;
   late String audioWebm;
+  late String subtitleVtt;
 
   Future<void> runFfmpeg(List<String> args) async {
     final result = await Process.run(ffmpeg.path, ['-hide_banner', ...args]);
@@ -40,6 +41,9 @@ void main() {
       '-c:a', 'libopus',
       audioWebm,
     ]);
+    subtitleVtt = '${temp.path}/subs.vtt';
+    await File(subtitleVtt).writeAsString(
+        'WEBVTT\n\n00:00.000 --> 00:01.000\nLegenda de teste\n');
   });
 
   tearDownAll(() async {
@@ -70,6 +74,22 @@ void main() {
     );
     expect(File(output).existsSync(), isTrue);
     expect(File(output).lengthSync(), greaterThan(0));
+  }, skip: skipReason);
+
+  test('legendas embutidas no MP4 gerem stream de subtitle', () async {
+    final converter = FfmpegConverter(executablePath: ffmpeg.path);
+    final output = '${temp.path}/out_legendado.mp4';
+    await converter.convert(
+      videoInput: videoWebm,
+      audioInput: audioWebm,
+      format: OutputFormat.mp4,
+      outputPath: output,
+      subtitleInput: subtitleVtt,
+    );
+    expect(File(output).existsSync(), isTrue);
+
+    final probe = await Process.run(ffmpeg.path, ['-i', output]);
+    expect(probe.stderr, contains('Subtitle'));
   }, skip: skipReason);
 
   test('audio webm para MP3', () async {

@@ -173,6 +173,24 @@ class DownloadManager extends ChangeNotifier {
         throw StateError('Nenhum stream disponível para este vídeo.');
       }
 
+      final baseName = DownloadUtils.sanitizeFileName(item.video.title);
+
+      String? vttPath;
+      if (settings.downloadSubtitles && subtitles != null && !settings.audioOnly) {
+        try {
+          final content =
+              await subtitles!.fetchSubtitle(item.video.id, settings.locale);
+          if (content != null && content.isNotEmpty) {
+            vttPath = '${workDir.path}/$baseName.vtt';
+            await File(vttPath).writeAsString(content);
+          }
+        } catch (_) {
+          // Legendas são best-effort: não falha o download do vídeo.
+        }
+      }
+      final embedSubs = vttPath != null &&
+          (format == OutputFormat.mp4 || format == OutputFormat.mkv);
+
       item.status = DownloadStatus.converting;
       item.progress = 0;
       notifyListeners();
@@ -188,9 +206,9 @@ class DownloadManager extends ChangeNotifier {
         format: format,
         outputPath: outputPath,
         metadata: metadata,
+        subtitleInput: embedSubs ? vttPath : null,
       );
 
-      final baseName = DownloadUtils.sanitizeFileName(item.video.title);
       final fileName = '$baseName.${format.extension}';
       final saved = await saver.save(
         sourcePath: outputPath,
@@ -199,21 +217,20 @@ class DownloadManager extends ChangeNotifier {
       );
       item.outputPath = saved;
 
-      if (settings.downloadSubtitles && subtitles != null && !settings.audioOnly) {
+      if (vttPath case final path?) {
         try {
-          final content =
-              await subtitles!.fetchSubtitle(item.video.id, settings.locale);
-          if (content != null && content.isNotEmpty) {
-            final vttPath = '${workDir.path}/$baseName.vtt';
-            await File(vttPath).writeAsString(content);
+          if (embedSubs) {
+            item.subtitlesEmbedded = true;
+            item.subtitlePath = saved;
+          } else {
             item.subtitlePath = await saver.save(
-              sourcePath: vttPath,
+              sourcePath: path,
               fileName: '$baseName.vtt',
               isAudio: false,
             );
           }
         } catch (_) {
-          // Legendas são best-effort: não falha o download do vídeo.
+          // Salvar legendas é best-effort.
         }
       }
 

@@ -55,9 +55,13 @@ class QueuePage extends StatelessWidget {
                   if (item.outputPath case final path?)
                     Text(path,
                         style: Theme.of(context).textTheme.bodySmall),
-                  if (item.subtitlePath case final path?)
-                    Text(path,
+                  if (item.subtitlesEmbedded)
+                    Text(t('subtitlesEmbedded'),
                         style: Theme.of(context).textTheme.bodySmall),
+                  if (item.subtitlePath case final path?)
+                    if (!item.subtitlesEmbedded)
+                      Text(path,
+                          style: Theme.of(context).textTheme.bodySmall),
                 ],
               ),
               trailing: canCancel

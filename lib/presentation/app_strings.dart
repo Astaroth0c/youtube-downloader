@@ -41,6 +41,7 @@ abstract final class AppStrings {
     'themeLight': 'Claro',
     'themeDark': 'Escuro',
     'retry': 'Tentar novamente',
+    'subtitlesEmbedded': 'Legendas embutidas',
   };
 
   static const _en = <String, String>{
@@ -83,6 +84,7 @@ abstract final class AppStrings {
     'themeLight': 'Light',
     'themeDark': 'Dark',
     'retry': 'Retry',
+    'subtitlesEmbedded': 'Subtitles embedded',
   };
 
   static String t(String locale, String key, {int? count}) {

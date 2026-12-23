@@ -67,6 +67,7 @@ class FakeDownloader implements StreamDownloader {
 class FakeConverter implements MediaConverter {
   OutputFormat? lastFormat;
   Map<String, String>? lastMetadata;
+  String? lastSubtitleInput;
 
   @override
   Future<void> convert({
@@ -76,9 +77,11 @@ class FakeConverter implements MediaConverter {
     required OutputFormat format,
     required String outputPath,
     Map<String, String>? metadata,
+    String? subtitleInput,
   }) async {
     lastFormat = format;
     lastMetadata = metadata;
+    lastSubtitleInput = subtitleInput;
     await File(outputPath).writeAsBytes([4, 5, 6]);
   }
 }
@@ -219,13 +222,27 @@ void main() {
     expect(downloader.calls, 2);
   });
 
-  test('legendas são salvas em WebVTT quando habilitadas', () async {
+  test('legendas são embutidas no MP4', () async {
     manager.addSource(source(1),
-        const AppSettings(downloadSubtitles: true));
+        const AppSettings(downloadSubtitles: true, format: OutputFormat.mp4));
     await waitFor(
         () => manager.items.single.status == DownloadStatus.completed);
 
     expect(subtitles.calls, 1);
+    expect(converter.lastSubtitleInput, isNotNull);
+    expect(manager.items.single.subtitlesEmbedded, isTrue);
+    expect(manager.items.single.subtitlePath, '/saved/video 0.mp4');
+    expect(saver.savedNames, isNot(contains('video 0.vtt')));
+  });
+
+  test('legendas viram .vtt lateral em WebM', () async {
+    manager.addSource(source(1),
+        const AppSettings(downloadSubtitles: true, format: OutputFormat.webm));
+    await waitFor(
+        () => manager.items.single.status == DownloadStatus.completed);
+
+    expect(converter.lastSubtitleInput, isNull);
+    expect(manager.items.single.subtitlesEmbedded, isFalse);
     expect(manager.items.single.subtitlePath, '/saved/video 0.vtt');
     expect(saver.savedNames, contains('video 0.vtt'));
   });

@@ -35,6 +35,7 @@ abstract interface class MediaConverter {
     required OutputFormat format,
     required String outputPath,
     Map<String, String>? metadata,
+    String? subtitleInput,
   });
 }
 

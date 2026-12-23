@@ -25,6 +25,7 @@ class FfmpegConverter implements MediaConverter {
     required OutputFormat format,
     required String outputPath,
     Map<String, String>? metadata,
+    String? subtitleInput,
   }) async {
     final args = FfmpegArgs.build(
       videoInput: videoInput,
@@ -33,6 +34,7 @@ class FfmpegConverter implements MediaConverter {
       format: format,
       outputPath: outputPath,
       metadata: metadata,
+      subtitleInput: subtitleInput,
     );
 
     if (Platform.isAndroid) {

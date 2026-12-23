@@ -10,7 +10,8 @@ Base de código única em **Flutter/Dart**.
 - Qualidade até 1080p + melhor áudio disponível
 - Formatos de saída: vídeo **MP4, MKV, WebM**; áudio **MP3, M4A**
 - Modo "somente áudio"
-- **Legendas**: download de legendas do YouTube em WebVTT (`.vtt`) junto do vídeo
+- **Legendas**: download de legendas do YouTube — embutidas no vídeo
+  **MP4/MKV** ou salvas como `.vtt` lateral em WebM
 - **Tagging automático**: metadados (título, artista, álbum, gênero) gravados
   via FFmpeg a partir do título do vídeo
 - Fila de downloads com progresso, cancelamento e **retry** de itens falhos
@@ -66,6 +67,7 @@ Push de uma tag `v*` publica os artefatos em uma release do GitHub.
   YouTube usando **Deno** quando o executável `deno` está no PATH (desktop).
   Sem Deno, alguns vídeos podem falhar ao resolver streams.
 - Downloads ocorrem apenas com o app em primeiro plano.
-- Legendas são salvas como arquivo `.vtt` separado (não embutidas no vídeo).
+- Legendas em WebM são salvas como `.vtt` lateral (WebM não suporta stream
+  de legendas); em MP4/MKV elas são embutidas no vídeo.
 - Subset de playlist, filtros por duração e downloads em segundo plano
   ficam para versões futuras.

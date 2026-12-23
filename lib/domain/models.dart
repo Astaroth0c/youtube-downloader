@@ -80,6 +80,7 @@ class DownloadItem {
   String? errorMessage;
   String? outputPath;
   String? subtitlePath;
+  bool subtitlesEmbedded;
 
   DownloadItem({
     required this.id,
@@ -89,6 +90,7 @@ class DownloadItem {
     this.errorMessage,
     this.outputPath,
     this.subtitlePath,
+    this.subtitlesEmbedded = false,
   });
 }
 
