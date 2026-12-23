@@ -1,8 +1,13 @@
 #!/usr/bin/env bash
-# Baixa binários do FFmpeg para desktop a partir das releases do BtbN
-# (FFmpeg-Builds no GitHub) e os coloca em assets/ffmpeg/<plataforma>/.
+# Baixa binários do FFmpeg para desktop a partir de assets pinados e
+# imutáveis das releases do FFmpeg-Builds no GitHub, e os coloca em
+# assets/ffmpeg/<plataforma>/. Sem chamadas à API do GitHub (evita rate
+# limit de runners de CI).
 # No Android a conversão usa FFmpegKit (dependência Gradle), então nenhum
 # binário é necessário.
+#
+# Para atualizar o FFmpeg, troque TAG/ASSETS abaixo por assets de uma tag
+# autobuild mais recente (mesma tag para linux e windows).
 #
 # Uso: bash tool/fetch_ffmpeg.sh [linux|windows|all]  (padrão: all)
 set -euo pipefail
@@ -14,50 +19,16 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
 PYTHON="$(command -v python3 || command -v python)"
-RELEASE_JSON="$WORK/release.json"
 
-fetch_release_metadata() {
-  if curl -sL --fail --retry 3 \
-      https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/latest \
-      -o "$RELEASE_JSON" 2>/dev/null; then
-    return 0
-  fi
-  if command -v gh >/dev/null 2>&1; then
-    echo "==> API via curl indisponível, usando gh api" >&2
-    gh api repos/BtbN/FFmpeg-Builds/releases/latest > "$RELEASE_JSON"
-    return 0
-  fi
-  echo "Falha ao consultar a release do BtbN (curl e gh indisponíveis)" >&2
-  return 1
-}
-
-release_asset_url() {
-  # $1 = trecho do nome do asset (ex.: linux64-gpl, win64-gpl)
-  # $2 = extensão do asset (ex.: .tar.xz, .zip)
-  fetch_release_metadata
-  "$PYTHON" - "$RELEASE_JSON" "$1" "$2" <<'PY'
-import json, sys
-path, needle, ext = sys.argv[1], sys.argv[2], sys.argv[3]
-with open(path) as f:
-    data = json.load(f)
-assets = [
-    a for a in data.get('assets', [])
-    if a['name'].startswith('ffmpeg-n')
-    and needle in a['name']
-    and 'shared' not in a['name']
-    and a['name'].endswith(ext)
-]
-if not assets:
-    sys.exit('Asset não encontrado: %s%s' % (needle, ext))
-print(assets[0]['browser_download_url'])
-PY
-}
+TAG="autobuild-2026-12-22-12-44"
+BASE="https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/$TAG"
+LINUX_ASSET="ffmpeg-n8.1.4-43-gfc652537fd-linux64-gpl-8.1.tar.xz"
+WINDOWS_ASSET="ffmpeg-n8.1.4-43-gfc652537fd-win64-gpl-8.1.zip"
 
 fetch_linux() {
-  echo "==> Linux x64 (BtbN FFmpeg-Builds)"
+  echo "==> Linux x64 (FFmpeg $LINUX_ASSET)"
   mkdir -p "$DEST/linux"
-  URL="$(release_asset_url linux64-gpl .tar.xz)"
-  curl -sL --fail --retry 3 -o "$WORK/ffmpeg-linux.tar.xz" "$URL"
+  curl -sL --fail --retry 3 -o "$WORK/ffmpeg-linux.tar.xz" "$BASE/$LINUX_ASSET"
   "$PYTHON" - "$WORK/ffmpeg-linux.tar.xz" <<'PY'
 import sys
 path = sys.argv[1]
@@ -80,10 +51,9 @@ PY
 }
 
 fetch_windows() {
-  echo "==> Windows x64 (BtbN FFmpeg-Builds)"
+  echo "==> Windows x64 (FFmpeg $WINDOWS_ASSET)"
   mkdir -p "$DEST/windows"
-  URL="$(release_asset_url win64-gpl .zip)"
-  curl -sL --fail --retry 3 -o "$WORK/ffmpeg-windows.zip" "$URL"
+  curl -sL --fail --retry 3 -o "$WORK/ffmpeg-windows.zip" "$BASE/$WINDOWS_ASSET"
   "$PYTHON" - "$WORK/ffmpeg-windows.zip" "$DEST/windows/ffmpeg.exe" <<'PY'
 import sys, zipfile
 archive, target = sys.argv[1], sys.argv[2]
@@ -95,7 +65,9 @@ with zipfile.ZipFile(archive) as z:
     with z.open(name) as src, open(target, 'wb') as dst:
         dst.write(src.read())
 PY
-  "$DEST/windows/ffmpeg.exe" -version | head -1
+  case "$OSTYPE" in
+    msys*|cygwin*|win*) "$DEST/windows/ffmpeg.exe" -version | head -1 ;;
+  esac
 }
 
 case "$PLATFORM" in
