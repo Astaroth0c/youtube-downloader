@@ -16,6 +16,6 @@ else
 fi
 
 # O Inno Setup resolve caminhos relativos ao diretório de trabalho;
-# roda a partir de tools/ para que ..\aponte para a raiz do repo.
-(cd "$ROOT/tools" && "$ISCC" installer.iss)
+# roda a partir de tool/ para que os paths relativos apontem para a raiz.
+(cd "$ROOT/tool" && "$ISCC" installer.iss)
 echo "==> Instalador gerado em $ROOT/dist"
