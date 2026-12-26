@@ -80,7 +80,30 @@ class YoutubeSourceResolver implements SourceResolver {
     required bool audioOnly,
     required int maxHeight,
   }) async {
-    final manifest = await _yt.videos.streams.getManifest(videoId);
+    StreamManifest? manifest;
+    Object? lastError;
+    for (final client in [
+      YoutubeApiClient.androidSdkless,
+      YoutubeApiClient.safari,
+      YoutubeApiClient.android,
+      YoutubeApiClient.tv,
+    ]) {
+      try {
+        final candidate = await _yt.videos.streams.getManifest(
+            videoId, ytClients: [client]);
+        manifest = candidate;
+        if (candidate.muxed.isNotEmpty ||
+            candidate.videoOnly.isNotEmpty ||
+            candidate.audioOnly.isNotEmpty) {
+          break;
+        }
+      } catch (e) {
+        lastError = e;
+      }
+    }
+    if (manifest == null) {
+      throw StateError('Falha ao obter streams do vídeo: $lastError');
+    }
 
     StreamChoice choice(StreamInfo stream) => StreamChoice(
           baseUrl: stream.url.toString(),

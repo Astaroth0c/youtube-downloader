@@ -41,6 +41,7 @@ abstract final class DenoBootstrapper {
     try {
       final client = HttpClient();
       final request = await client.getUrl(Uri.parse('$_base/$_asset'));
+      request.headers.set('User-Agent', 'YouTubeDownloader/1.0');
       final response = await request.close();
       if (response.statusCode != HttpStatus.ok) {
         client.close();

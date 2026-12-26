@@ -109,11 +109,16 @@ class DownloadManager extends ChangeNotifier {
         return;
       }
 
-      final selection = await resolver.selectStreams(
-        item.video.id,
-        audioOnly: settings.audioOnly,
-        maxHeight: settings.maxVideoHeight,
-      );
+      StreamSelection selection;
+      try {
+        selection = await resolver.selectStreams(
+          item.video.id,
+          audioOnly: settings.audioOnly,
+          maxHeight: settings.maxVideoHeight,
+        );
+      } catch (e) {
+        throw StateError('Falha ao obter streams do vídeo: $e');
+      }
 
       final temp = await directories.temporaryDirectory();
       workDir = Directory('$temp/yd_${item.id}');
@@ -132,15 +137,19 @@ class DownloadManager extends ChangeNotifier {
         void Function(String) assign,
       ) async {
         final path = '${workDir!.path}/$name';
-        await downloader.download(
-          choice,
-          path,
-          onProgress: (p) {
-            item.progress = p;
-            notifyListeners();
-          },
-          isCancelled: () => _cancelled.contains(item.id),
-        );
+        try {
+          await downloader.download(
+            choice,
+            path,
+            onProgress: (p) {
+              item.progress = p;
+              notifyListeners();
+            },
+            isCancelled: () => _cancelled.contains(item.id),
+          );
+        } catch (e) {
+          throw StateError('Falha no download de $name: $e');
+        }
         assign(path);
       }
 
@@ -199,15 +208,19 @@ class DownloadManager extends ChangeNotifier {
       final metadata = settings.automaticTagging
           ? TagParser.parse(item.video.title).toFfmpegMetadata()
           : null;
-      await converter.convert(
-        videoInput: videoInput,
-        audioInput: audioInput,
-        muxedInput: muxedInput,
-        format: format,
-        outputPath: outputPath,
-        metadata: metadata,
-        subtitleInput: embedSubs ? vttPath : null,
-      );
+      try {
+        await converter.convert(
+          videoInput: videoInput,
+          audioInput: audioInput,
+          muxedInput: muxedInput,
+          format: format,
+          outputPath: outputPath,
+          metadata: metadata,
+          subtitleInput: embedSubs ? vttPath : null,
+        );
+      } catch (e) {
+        throw StateError('Falha na conversão do vídeo: $e');
+      }
 
       final fileName = '$baseName.${format.extension}';
       final saved = await saver.save(
